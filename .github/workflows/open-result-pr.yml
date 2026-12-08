@@ -1,0 +1,30 @@
+name: Validate open leaderboard result
+run-name: Open result PR ${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}
+on:
+  pull_request_target:
+    branches: [main]
+    paths: ["submissions/**"]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The validator and the release pins always come from the trusted base.
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check the submitted JSON as data
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$PR_HEAD"
+          python -m openlb.check_submission_pr --base "$BASE_SHA" --head "$PR_HEAD"

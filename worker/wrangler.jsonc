@@ -1,0 +1,16 @@
+// Configure a route and a dedicated R2 bucket for the deployment.
+// Set IP_SALT, JOB_TOKEN, ADMIN_TOKEN, and GATE_KEY as Worker secrets.
+{
+  "name": "heocr-open-leaderboard",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "heocr-open-leaderboard-uploads" }],
+  "durable_objects": { "bindings": [{ "name": "LIMITER", "class_name": "Limiter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limiter"] }],
+  "vars": {
+    "SETS": "{\"modern\":{\"id\":\"P-mod-open\",\"en\":\"Modern documents\",\"he\":\"מסמכים מודרניים\"}}"
+  }
+}

@@ -1,0 +1,47 @@
+# HeOCR open leaderboard: submission side
+
+An upload Worker (Cloudflare, private R2 bucket), a scoring job (GitHub Actions) and a review tool. Scores are computed with the pinned public scorer
+([heocr-bench](https://github.com/HeOCR/heocr-bench), commit in `requirements.txt`; the board names the script version). Results are published under CC0
+in https://huggingface.co/datasets/HeOCR/open-leaderboard-results.
+
+- `worker/`: the upload page, the rate limits (hashed IP, kept 30 days), the narrow job API. No scoring here.
+- `job.py`, `openlb/`: checks the ZIP (roster exactly the set's image ids, UTF-8, size, no path tricks, links, encrypted members or zip bombs), scores it, stores the pending row.
+- `approve.py`: our manual review (list, show, approve, reject, takedown with a public history entry, verify), run by ops. Nothing shows on the board before it.
+- [Results-only PRs](https://github.com/HeOCR/open-leaderboard-public/blob/main/SUBMITTING.md): submitters run the public scorer locally and propose one aggregate JSON result for an approved open set. CI checks it against the release pins on the base branch.
+- No secrets in this repository: the job holds one narrow bearer token for the Worker's job API, nothing else.
+
+## הגשת תוצאות ל־P-mod-open v0
+
+ההגשה היא ל־P-mod-open v0. אי אפשר להשוות את התוצאות שלו לתוצאות של v0.1 ב[עמוד מדדי הביצועים](https://heocr.org/benchmarks.html).
+
+סמל המדינה מוסתר בתמונות הזמינות לציבור. התוצאות שפורסמו עבור v0 נמדדו על תמונות המקור, שבהן הסמל גלוי.
+
+## Submissions for P-mod-open v0
+
+Submissions use P-mod-open v0. Its figures are not comparable to the v0.1 figures on the [benchmarks page](https://heocr.org/en/benchmarks.html).
+
+The public images have the State emblem masked. The released v0 scores were run on unmasked originals.
+
+Worker scoring and publication are disabled by default. Configure a deployment’s
+Worker route, storage and credentials before enabling it. The results-only PR flow
+uses its own approved scorer and dataset pins. For each uploaded set the submitter declares
+whether the system was trained on its images or references: yes, no, or not
+known. A yes is displayed and excluded from that set's ranking and best-score
+mark. Not known is displayed as such. Reviewers check available provenance and
+reproduction evidence before accepting a row. Publication requires eval sign-off.
+
+## Submission roadmap
+
+**OLB-PR · Results-only PR intake.** The local scoring command and the JSON check
+are ready for review. Outside submissions open once the repo is accessible to
+submitters and eval accepts the scorer and public dataset pins. Accepted PRs
+are review records. The Worker intake and ops publication flow use separate
+launch approvals.
+
+## Released v0 verification
+
+CI uses the pinned public scorer to verify the reference character counts for
+the full and pixel-matched scopes. It checks each released pooled count
+against the published capture-stratum counts. For a replay from saved OCR
+outputs, run `python -m openlb.verify_v0 --predictions ../saved-outputs` with
+one submission directory per released board row. The inputs stay outside Git.

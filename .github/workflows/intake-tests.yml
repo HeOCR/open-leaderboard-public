@@ -1,0 +1,35 @@
+name: Intake tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -B -m unittest discover -s tests -v
+  v0-release:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the pinned public scorer
+        run: |
+          commit=$(python -Bc 'from openlb.config import PUBLIC_PR_SETS; print(PUBLIC_PR_SETS["p-mod-open-v0"]["bench_commit"])')
+          python -m pip install "heocr-bench @ git+https://github.com/HeOCR/heocr-bench.git@${commit}"
+      - run: python -B -m openlb.verify_v0

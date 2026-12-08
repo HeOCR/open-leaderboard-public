@@ -1,0 +1,140 @@
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from types import ModuleType, SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+from openlb import config, public_results as results
+from openlb.check_submission_pr import check_pr
+from openlb.validate import Refused
+
+
+class PublicResultsTests(unittest.TestCase):
+    def setUp(self):
+        self.pin = {
+            "bench_id": "demo-open", "split": "public", "dataset": "Example/open",
+            "dataset_revision": "a" * 40, "manifest_sha256": "b" * 64,
+            "bench_commit": "c" * 40, "scorer_version": "1.2.3", "headline_view": "all",
+        }
+        self.document = {
+            "schema": results.SCHEMA,
+            "set": "demo-open",
+            "system": {
+                "name": "קורא Demo", "version": "1.0", "type": "open", "run": "local",
+                "settings": "demo --he", "by": "Demo", "params": None,
+            },
+            "training_declaration": "unknown",
+            "consent_cc0": True,
+            "provenance": {key: self.pin[key] for key in results.PROVENANCE_FIELDS},
+            "score": {"metric": results.METRIC, "view": "all", "carriers": 1, "chars": 5, "edits": 7},
+        }
+        self.document["result_sha256"] = results.result_digest(self.document)
+        self.enterContext(patch.object(config, "PUBLIC_PR_SETS", {"demo-open": self.pin}))
+
+    def test_public_launch_rejects_unapproved_set(self):
+        with patch.object(config, "PUBLIC_PR_SETS", {}), self.assertRaisesRegex(Refused, "not approved"):
+            results.validate_result(results.encode_result(self.document))
+
+    def test_schema_pins_and_digest_are_checked_independently(self):
+        raw = results.encode_result(self.document)
+        self.assertEqual(results.validate_result(raw, results.result_path(self.document)), self.document)
+        with self.assertRaisesRegex(Refused, "filename"):
+            results.validate_result(raw, "submissions/demo-open/someone-else.json")
+        with self.assertRaisesRegex(Refused, "Duplicate JSON"):
+            results.validate_result(raw.replace(b'"set":', b'"set": null, "set":'))
+        for field in results.PROVENANCE_FIELDS:
+            with self.subTest(field=field), self.assertRaisesRegex(Refused, field):
+                altered = {**self.document, "provenance": {**self.document["provenance"], field: ""}}
+                altered["result_sha256"] = results.result_digest(altered)
+                results.validate_result(results.encode_result(altered))
+        for changes, message in (
+            ({"references": []}, "Result must have exactly"),
+            ({"system": {**self.document["system"], "contact": "private"}}, "System must have exactly"),
+            ({"training_declaration": "maybe"}, "declare training"),
+            ({"score": {**self.document["score"], "carriers": True}}, "carriers must be an integer"),
+            ({"score": {**self.document["score"], "edits": 1}}, "Result SHA-256"),
+        ):
+            with self.subTest(changes=changes), self.assertRaisesRegex(Refused, message):
+                results.validate_result(results.encode_result({**self.document, **changes}))
+
+    def test_scoring_requires_the_exact_public_package_and_registry_before_loading(self):
+        source = {"url": results.SCORER_REPO + ".git", "vcs_info": {"vcs": "git", "commit_id": "wrong"}}
+        dist = SimpleNamespace(version="1.2.3", read_text=lambda _: json.dumps(source))
+        data, scoring = ModuleType("heocr_bench.data"), ModuleType("heocr_bench.scoring")
+        descriptor = {"dataset": "Example/open", "revision": "a" * 40, "manifest_sha256": "b" * 64,
+                      "headline_view": "all", "reference_access": "private"}
+        data.split_descriptor = Mock(return_value=descriptor)
+        data.load_carriers = Mock(return_value="carriers")
+        details = {"reader": "Demo", "version": "1.0"}
+        data.load_submission = Mock(return_value=(details, {}))
+        counts = self.document["score"]
+        scoring.score_submission = Mock(return_value={"views": {"all": {"pooled": counts}}})
+        with patch.object(results.metadata, "distribution", return_value=dist), patch.dict(
+                sys.modules, {"heocr_bench.data": data, "heocr_bench.scoring": scoring}):
+            with self.assertRaisesRegex(Refused, "approved commit"):
+                results.score_open_set(self.pin, Path("preds"), None)
+            data.split_descriptor.assert_not_called()
+            source["vcs_info"]["commit_id"] = self.pin["bench_commit"]
+            with self.assertRaisesRegex(Refused, "approved public dataset"):
+                results.score_open_set(self.pin, Path("preds"), None)
+            data.load_carriers.assert_not_called()
+            descriptor["reference_access"] = "public"
+            notes, measured = results.score_open_set(self.pin, Path("preds"), None)
+            self.assertEqual((notes, measured), (details, counts))
+            data.load_carriers.assert_called_once_with(descriptor, None)
+            scoring.score_submission.assert_called_once_with("carriers", (details, {}))
+
+    def test_generated_json_is_the_only_file_needed_for_ci(self):
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root = tmp / "checkout"
+        root.mkdir()
+        def git(*args):
+            return subprocess.check_output(("git", *args), cwd=root).decode().strip()
+
+        git("init", "-q")
+        git("config", "user.name", "Example")
+        git("config", "user.email", "example@example.invalid")
+        git("commit", "--allow-empty", "-qm", "Base")
+        base = git("rev-parse", "HEAD")
+        form = self.document["system"]
+        args = argparse.Namespace(set="demo-open", preds=tmp / "preds", data=None, cc0=True,
+                                  trained="unknown", **{k: v for k, v in form.items() if k not in ("name", "version")})
+        details = {"reader": form["name"], "version": form["version"], "discarded": "extra metadata"}
+        with patch.object(results, "score_open_set", return_value=(details, self.document["score"])):
+            relative = results.build_result(args, root=root)
+        payload = root / relative
+        self.assertEqual(results.validate_result(payload.read_bytes(), relative), self.document)
+
+        git("add", relative)
+        git("commit", "-qm", "Submission")
+        head = git("rev-parse", "HEAD")
+        check_pr(base, head, cwd=root)
+        git("switch", "-q", "--detach", base)
+        payload.parent.mkdir(parents=True, exist_ok=True)
+        payload.write_text("{}")
+        git("add", relative)
+        git("commit", "-qm", "Concurrent submission")
+        with self.assertRaisesRegex(Refused, "already exists"):
+            check_pr(git("rev-parse", "HEAD"), head, cwd=root)
+        git("switch", "-q", "--detach", head)
+
+        (root / "extra.txt").touch()
+        git("add", "extra.txt")
+        git("commit", "-qm", "Extra file")
+        with self.assertRaisesRegex(Refused, "exactly one"):
+            check_pr(base, git("rev-parse", "HEAD"), cwd=root)
+
+        git("reset", "--hard", head)
+        payload.unlink()
+        payload.symlink_to("../other.json")
+        git("add", relative)
+        git("commit", "-qm", "Link")
+        with self.assertRaisesRegex(Refused, "regular"):
+            check_pr(base, git("rev-parse", "HEAD"), cwd=root)
+
+if __name__ == "__main__":
+    unittest.main()

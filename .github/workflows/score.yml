@@ -1,0 +1,26 @@
+name: score
+# Scores the uploads waiting in the Worker's inbox with the pinned public scorer and writes the pending rows.
+# Manual dispatch for configured Worker deployments.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 2 * * *"
+concurrency:
+  group: score
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python job.py
+        env:
+          OLB_BASE: ${{ secrets.OLB_BASE }}
+          OLB_JOB_TOKEN: ${{ secrets.OLB_JOB_TOKEN }}
