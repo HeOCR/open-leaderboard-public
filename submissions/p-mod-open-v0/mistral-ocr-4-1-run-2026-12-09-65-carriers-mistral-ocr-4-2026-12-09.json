@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "1aa8d293a0df431bbd8e8788b2f3810d940de999d4ea6c5338c8c6628625cbd7",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 11376,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "Mistral OCR 4.1 (run 2026-12-09, 65 carriers)",
+    "params": null,
+    "run": "cloud",
+    "settings": "mistral-ocr-4 (Mistral OCR 4.1), no other setting. Hosted, run 2026-12-09, one image per request.",
+    "type": "paid",
+    "version": "mistral-ocr-4-2026-12-09"
+  },
+  "training_declaration": "unknown"
+}
