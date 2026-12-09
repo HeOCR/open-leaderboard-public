@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "33d9097d6771921f1b031aee9b85749174c81a2f020217f2a58174cec13c4c22",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 6301,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "Claude Haiku 5.5 (run 2026-12-09, 65 carriers)",
+    "params": null,
+    "run": "cloud",
+    "settings": "claude-haiku-5-5, batch API, max_tokens 16000, effort low. Hosted, run 2026-12-09, one image per request on the 65 published images; not the v0 board's 56-carrier row.",
+    "type": "paid",
+    "version": "claude-haiku-5-5-2026-12-09"
+  },
+  "training_declaration": "unknown"
+}
