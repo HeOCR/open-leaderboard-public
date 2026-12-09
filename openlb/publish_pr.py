@@ -24,10 +24,20 @@ ROOT = Path(__file__).resolve().parents[1]
 def merged_bytes(path, ref, root=ROOT):
     if not path.startswith("submissions/") or ".." in path.split("/"):
         raise Refused("Give the file's path under submissions/")
+    def git(*args):
+        return subprocess.check_output(("git", *args), cwd=root, stderr=subprocess.DEVNULL)
+
     try:
-        return subprocess.check_output(("git", "show", f"{ref}:{path}"), cwd=root, stderr=subprocess.DEVNULL)
+        raw = git("show", f"{ref}:{path}")
     except subprocess.CalledProcessError:
         raise Refused(f"{path} is not on {ref}: merge the PR first") from None
+    commits = git("log", "--diff-filter=A", "--format=%H", ref, "--", path).decode().split()
+    if len(commits) != 1:
+        raise Refused(f"{path} was added more than once on {ref}")
+    touched = git("show", "--name-only", "--format=", "--no-renames", commits[0]).decode().split("\n")
+    if [t for t in touched if t] != [path]:
+        raise Refused(f"The merge that added {path} also changed other files: not a results-only PR")
+    return raw
 
 
 def set_entry(set_key, pin):

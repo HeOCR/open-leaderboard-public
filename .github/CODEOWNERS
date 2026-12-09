@@ -1,0 +1,8 @@
+# Changes to CI, the validator and the publication tools need the maintainer's review.
+# Results-only PRs (one file under submissions/) are merged with openlb.merge_pr, which refuses any other change.
+/.github/ @shaypal5
+/openlb/ @shaypal5
+/approve.py @shaypal5
+/job.py @shaypal5
+/worker/ @shaypal5
+/requirements.txt @shaypal5

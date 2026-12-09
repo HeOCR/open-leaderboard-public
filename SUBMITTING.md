@@ -63,8 +63,11 @@ The **Validate open leaderboard result** workflow uses the base branch's
 validator and pins. It checks the added file, schema, provenance and digest
 at the PR head. It does not run the submitted system or fetch benchmark data.
 A green check means the JSON passed these checks. Reviewers examine
-provenance and can reproduce the run separately. Eval approval is required
-before any result is published to the leaderboard.
+provenance and can reproduce the run separately. Maintainers merge only with
+`python -m openlb.merge_pr PR_NUMBER`, which reruns main's validator and
+refuses a PR that changes anything besides its one result file, so a PR that
+edits CI cannot be merged as a result. Eval approval is required before any
+result is published to the leaderboard.
 
 ## Register a public release
 
