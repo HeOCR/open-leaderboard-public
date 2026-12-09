@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "c2742f072b40a5896d658fa9e4e239a7deca2bcd00287ea40c7131e68b0dc2bd",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 5949,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "heocr",
+    "params": null,
+    "run": "local",
+    "settings": "heocr 0.4.8.3, default auto mode, wheel 17b192b38a2c0415c3f7d8ad4ad80636661af134a9370b31b380b6ef51f50d6b; pip install heocr==0.4.8.3; heocr IMAGE -f text -o ID.txt per public image. Read from the same public images as every other row (State emblem masked); heocr 0.4.8 gives byte-identical outputs on all 65. Replaces the 0.4.8 row, which was scored on the unmasked originals. No knowledge of whether third-party base weights inside the models saw this set",
+    "type": "open",
+    "version": "0.4.8.3"
+  },
+  "training_declaration": "no"
+}
