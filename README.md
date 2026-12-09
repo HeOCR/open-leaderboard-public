@@ -1,4 +1,49 @@
-# HeOCR open leaderboard: submission side
+# HeOCR open leaderboard: submissions
+
+The [open leaderboard](https://heocr.org/en/open-leaderboard.html) ranks Hebrew OCR systems on open sets, all scored
+with the same public script. Anyone can add a system: researchers, companies, other projects. The submission is one
+JSON file of aggregate counts in a pull request; your images, outputs and code stay with you.
+
+## Submit your system in four steps
+
+1. **Get the set and the scorer.** The approved sets are in `PUBLIC_PR_SETS` in [`openlb/config.py`](openlb/config.py).
+   Today that is `p-mod-open-v0`: 65 page images of modern Hebrew documents at
+   [HeOCR/p-mod-open-v0](https://huggingface.co/datasets/HeOCR/p-mod-open-v0) (revision `8a33359…`). Install the
+   pinned scorer and this repository's tools:
+
+   ```sh
+   python -m pip install 'heocr-bench @ git+https://github.com/HeOCR/heocr-bench.git@830bd1e314f165cf034db15871a39c61db5e52f5'
+   git clone https://github.com/HeOCR/open-leaderboard-public && cd open-leaderboard-public
+   ```
+
+2. **Run your system** on every image. Write one UTF-8 `<image-id>.txt` per image, in reading order (an empty file
+   if it found no text), and a `metadata.json` with `reader`, `version`, `license`, `"weights": "open"` or
+   `"closed"`, and a `params` object (it may be empty). Keep the outputs outside this checkout.
+
+3. **Score and make the result file.** Replace the paths and the settings text:
+
+   ```sh
+   python -m openlb.public_results score --set p-mod-open-v0 --preds ../my-outputs \
+     --type open --run local --trained unknown \
+     --settings 'Exact command, model files and settings, so anyone can rerun it' \
+     --by 'Name to display' --cc0
+   python -m openlb.public_results check submissions/p-mod-open-v0/<generated-name>.json
+   ```
+
+   `--type` is `open` (open weights), `free-closed` (closed but free to use) or `paid`; `--run` is `local` or
+   `cloud`; `--params` is the model's parameter count, if known; `--trained` is `yes`, `no` or `unknown` for whether
+   the system saw this set's images or references in training. `--data DIR` uses a local copy of the set instead of
+   downloading it. `--cc0` agrees to publish the aggregate counts and your attribution under CC0.
+
+4. **Open a pull request** that adds only that one file. The **Validate open leaderboard result** check runs on it.
+   A maintainer reviews it, HeOCR's evaluation team can rerun your system from the settings you gave, and the
+   row then appears on the board. [The Surya 2.5 PR](https://github.com/HeOCR/open-leaderboard-public/pull/20)
+   is a worked example, including how its outputs were turned into text files.
+
+[SUBMITTING.md](SUBMITTING.md) has the details: the JSON fields, the digest, and how maintainers merge and publish.
+Questions go in an issue.
+
+## How this repository works
 
 An upload Worker (Cloudflare, private R2 bucket), a scoring job (GitHub Actions) and a review tool. Scores are computed with the pinned public scorer
 ([heocr-bench](https://github.com/HeOCR/heocr-bench), commit in `requirements.txt`; the board names the script version). Results are published under CC0
