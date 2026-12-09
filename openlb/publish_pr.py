@@ -1,0 +1,120 @@
+"""Publish one merged results-only PR file to the public results.json (maintainers only).
+
+    python -m openlb.publish_pr submissions/SET/SYSTEM-VERSION.json --approved-sha256 HEX [--ours | --run-by-heocr]
+
+The file is read from the merged branch (default origin/main), never from the working tree, and checked again
+with the same validator as the PR check. Its exact bytes must match the SHA-256 eval approved in writing.
+Set HF_TOKEN for the public dataset, or LOCAL_PUBLIC to a directory for a dry run."""
+
+import argparse
+import datetime as dt
+import hashlib
+import os
+import subprocess
+from pathlib import Path
+
+from . import config
+from .public_results import approved_set, validate_result
+from .store import HubStore, LocalStore, get_json, put_json
+from .validate import Refused, system_id
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def merged_bytes(path, ref, root=ROOT):
+    if not path.startswith("submissions/") or ".." in path.split("/"):
+        raise Refused("Give the file's path under submissions/")
+    try:
+        return subprocess.check_output(("git", "show", f"{ref}:{path}"), cwd=root, stderr=subprocess.DEVNULL)
+    except subprocess.CalledProcessError:
+        raise Refused(f"{path} is not on {ref}: merge the PR first") from None
+
+
+def set_entry(set_key, pin):
+    labels = [s for s in config.SETS.values() if s.get("bench_id") == pin["bench_id"]]
+    if len(labels) != 1:
+        raise Refused(f"No single display label for {set_key} in config.SETS")
+    label = labels[0]
+    return {"k": set_key, "id": label["id"], "he": label["he"], "en": label["en"], "release": pin["dataset_revision"]}
+
+
+def cer_percent(score):
+    return round(100 * score["edits"] / score["chars"], 2)
+
+
+def publish(public, raw, path, approved_sha256, *, ours=False, run_by_heocr=False, today=None):
+    if not config.PUBLICATION_APPROVED:
+        raise Refused("Publication is closed pending eval sign-off")
+    if ours and run_by_heocr:
+        raise Refused("A row is either HeOCR's own system or a reader HeOCR ran, not both")
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != approved_sha256:
+        raise Refused("The merged file does not match the SHA-256 eval approved")
+    result = validate_result(raw, path)
+    set_key, system = result["set"], result["system"]
+    pin = approved_set(set_key)
+    sid = system_id(system)
+    today = (today or dt.datetime.now(dt.timezone.utc).date()).isoformat()
+
+    res = get_json(public, "results.json", None) or {"example": False, "updated": None, "sets": [], "systems": []}
+    entry = set_entry(set_key, pin)
+    known = {s["k"]: s for s in res["sets"]}
+    if set_key in known and known[set_key] != entry:
+        raise Refused(f"{set_key} is already listed with other details")
+    if set_key not in known:
+        res["sets"].append(entry)
+
+    row = next((s for s in res["systems"] if s["id"] == sid), None)
+    fields = {"name": system["name"], "version": system["version"], "type": system["type"], "run": system["run"],
+              "params": system["params"], "settings": system["settings"], "by": system["by"]}
+    marks = {"ours": True} if ours else {"run_by": "heocr"} if run_by_heocr else {}
+    if row is None:
+        row = {"id": sid, **fields, **marks, "date": today, "verified": None, "trained": {}, "scores": {}, "provenance": {}}
+        res["systems"].append(row)
+    elif any(row.get(k) != v for k, v in fields.items()):
+        raise Refused("This name and version exist with other details. A different system needs a new version string.")
+    elif {k: row[k] for k in ("ours", "run_by") if k in row} != marks:
+        raise Refused("This row is already published with another ours / run-by-HeOCR mark")
+    old = row["provenance"].get(set_key)
+    if old is not None:
+        if old.get("result_sha256") == result["result_sha256"]:
+            return sid, False
+        raise Refused(f"{sid} already has a result on {set_key}: take it down before publishing a correction")
+    row["trained"][set_key] = result["training_declaration"]
+    row["scores"][set_key] = cer_percent(result["score"])
+    row["provenance"][set_key] = {**result["provenance"], "headline_view": result["score"]["view"],
+                                  **{k: result["score"][k] for k in ("carriers", "chars", "edits")},
+                                  "result_sha256": result["result_sha256"], "file_sha256": digest,
+                                  "submission": path}
+    res["updated"] = today
+    public.put_bytes(path, raw)
+    put_json(public, "results.json", res)
+    return sid, True
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("path", help="submissions/SET/SYSTEM-VERSION.json as merged")
+    parser.add_argument("--approved-sha256", required=True, help="SHA-256 of the file's bytes from eval's written approval")
+    parser.add_argument("--ref", default="origin/main", help="merged branch to read the file from")
+    who = parser.add_mutually_exclusive_group()
+    who.add_argument("--ours", action="store_true", help="HeOCR's own system: shown as ours, never the best mark")
+    who.add_argument("--run-by-heocr", action="store_true", help="another reader whose outputs HeOCR produced")
+    args = parser.parse_args(argv)
+    try:
+        raw = merged_bytes(args.path, args.ref)
+        if os.environ.get("LOCAL_PUBLIC"):
+            public = LocalStore(os.environ["LOCAL_PUBLIC"])
+        elif os.environ.get("HF_TOKEN"):
+            public = HubStore(config.PUBLIC_REPO, os.environ["HF_TOKEN"])
+        else:
+            raise Refused("Set HF_TOKEN, or LOCAL_PUBLIC for a dry run")
+        sid, changed = publish(public, raw, args.path, args.approved_sha256,
+                               ours=args.ours, run_by_heocr=args.run_by_heocr)
+        print(("published " if changed else "already published ") + sid)
+    except (ValueError, OSError, KeyError) as exc:
+        parser.exit(1, f"{exc}\n")
+
+
+if __name__ == "__main__":
+    main()
