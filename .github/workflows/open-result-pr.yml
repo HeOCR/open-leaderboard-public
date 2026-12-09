@@ -1,7 +1,12 @@
 name: Validate open leaderboard result
 run-name: Open result PR ${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}
+# pull_request, not pull_request_target: GitHub blocks the latter on public repositories by default.
+# The token is read-only and no secret is used. The validator and the release pins come from the base
+# commit, checked out into their own directory. A PR can still edit this file, so a green check alone is not
+# trusted: maintainers merge only with openlb.merge_pr, which reruns the base validator and refuses any
+# PR that touches more than its one result file (.github/ included).
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     paths: ["submissions/**"]
 permissions:
@@ -11,20 +16,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # The validator and the release pins always come from the trusted base.
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
-      - name: Check the submitted JSON as data
+      - name: Check the submitted JSON as data, with the base branch's validator
+        working-directory: trusted
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+          git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/pull/${PR_NUMBER}/head"
           test "$(git rev-parse FETCH_HEAD)" = "$PR_HEAD"
-          python -m openlb.check_submission_pr --base "$BASE_SHA" --head "$PR_HEAD"
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          python -B -m openlb.check_submission_pr --base "$BASE_SHA" --head "$PR_HEAD"

@@ -101,6 +101,42 @@ class PublishMergedResultTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaisesRegex(Refused, "under submissions"):
                 publish_pr.merged_bytes(bad, "HEAD", root)
 
+    def test_refuses_a_merge_that_changed_other_files(self):
+        raw, path, _ = self.result()
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+        def git(*args):
+            return subprocess.check_output(("git", *args), cwd=root).decode().strip()
+
+        git("init", "-q")
+        git("config", "user.name", "Example")
+        git("config", "user.email", "example@example.invalid")
+        (root / path).parent.mkdir(parents=True)
+        (root / path).write_bytes(raw)
+        (root / ".github").mkdir()
+        (root / ".github" / "check.yml").write_text("on: push\n")
+        git("add", path, ".github/check.yml")
+        git("commit", "-qm", "Result plus a workflow edit")
+        with self.assertRaisesRegex(Refused, "not a results-only PR"):
+            publish_pr.merged_bytes(path, "HEAD", root)
+
+
+class MergeGuardTests(unittest.TestCase):
+    def test_refuses_before_touching_git_or_gh(self):
+        from openlb import merge_pr
+        base = {"state": "OPEN", "baseRefName": "main", "headRefOid": "d" * 40}
+        with patch.object(merge_pr, "run", side_effect=AssertionError("no git or gh call expected")):
+            for files, message in (
+                ([{"path": "submissions/demo-open/x-1.json"}, {"path": ".github/workflows/open-result-pr.yml"}],
+                 "exactly one file"),
+                ([{"path": ".github/workflows/open-result-pr.yml"}], "exactly one file"),
+                ([], "exactly one file"),
+            ):
+                with self.subTest(files=files), self.assertRaisesRegex(Refused, message):
+                    merge_pr.verdict(7, {**base, "files": files})
+            with self.assertRaisesRegex(Refused, "open PR against main"):
+                merge_pr.verdict(7, {**base, "state": "MERGED", "files": []})
+
 
 if __name__ == "__main__":
     unittest.main()
