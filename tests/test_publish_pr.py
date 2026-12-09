@@ -54,6 +54,15 @@ class PublishMergedResultTests(unittest.TestCase):
         self.assertEqual(self.public.get_bytes(path), raw)
         self.assertEqual(publish_pr.publish(self.public, raw, path, digest, ours=True), (sid, False))
 
+    def test_verified_date_and_display_id(self):
+        raw, path, digest = self.result()
+        self.pin["display_id"] = "Demo-open v0"
+        publish_pr.publish(self.public, raw, path, digest, ours=True, verified="2026-12-09")
+        data = get_json(self.public, "results.json", None)
+        self.assertEqual((data["sets"][0]["id"], data["systems"][0]["verified"]), ("Demo-open v0", "2026-12-09"))
+        with self.assertRaises(ValueError):
+            publish_pr.publish(self.public, raw, path, digest, ours=True, verified="9 Dec")
+
     def test_run_by_heocr_marks_another_reader(self):
         raw, path, digest = self.result(name="Other reader")
         publish_pr.publish(self.public, raw, path, digest, run_by_heocr=True)
@@ -69,6 +78,11 @@ class PublishMergedResultTests(unittest.TestCase):
             publish_pr.publish(self.public, raw, path, digest, ours=True, run_by_heocr=True)
         with patch.object(config, "PUBLICATION_APPROVED", False), self.assertRaisesRegex(Refused, "closed"):
             publish_pr.publish(self.public, raw, path, digest)
+        with patch.object(config, "PUBLICATION_APPROVED", False):
+            dry = LocalStore(self.enterContext(tempfile.TemporaryDirectory()))
+            self.assertEqual(publish_pr.publish(dry, raw, path, digest, dry_run=True)[1], True)
+            self.assertIsNotNone(get_json(dry, "results.json", None))
+        self.assertIsNone(get_json(self.public, "results.json", None))
         publish_pr.publish(self.public, raw, path, digest, ours=True)
         with self.assertRaisesRegex(Refused, "another ours"):
             publish_pr.publish(self.public, raw, path, digest)
