@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "55b962d7d954d8f98880eb1598f541fe9d1a315213e0074649307cca54b171c8",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 11103,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "Tessdata Fast Hebrew",
+    "params": null,
+    "run": "local",
+    "settings": "Tesseract 5.5.3 · tessdata_fast 11f9e43a; outputs saved from the 2026-11-23 run on the v0 board; run by HeOCR",
+    "type": "open",
+    "version": "5.5.3-tessdata_fast-11f9e43a"
+  },
+  "training_declaration": "unknown"
+}
