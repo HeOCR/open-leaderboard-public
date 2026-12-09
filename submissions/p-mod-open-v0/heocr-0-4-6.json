@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "51adbdae273d52bce36bbb71a81427f4713d7dbe30d2b1d9f2e9337b45cec897",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 5228,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "heocr",
+    "params": null,
+    "run": "local",
+    "settings": "heocr 0.4.6, default auto mode, wheel f9567a423f649b58bf3156af55b9f253a4d11aec79d572800a3a7661b417572e; pip install heocr==0.4.6; no knowledge of whether third-party base weights inside the models saw this set",
+    "type": "open",
+    "version": "0.4.6"
+  },
+  "training_declaration": "no"
+}
