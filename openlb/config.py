@@ -17,6 +17,7 @@ PUBLIC_PR_SETS = {
     # Approved public release for results-only PRs.
     "p-mod-open-v0": {
         "bench_id": "p-mod-open-v0",
+        "display_id": "P-mod-open v0",
         "split": "test",
         "dataset": "HeOCR/p-mod-open-v0",
         "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",

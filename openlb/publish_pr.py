@@ -4,7 +4,8 @@
 
 The file is read from the merged branch (default origin/main), never from the working tree, and checked again
 with the same validator as the PR check. Its exact bytes must match the SHA-256 eval approved in writing.
-Set HF_TOKEN for the public dataset, or LOCAL_PUBLIC to a directory for a dry run."""
+Set HF_TOKEN for the public dataset, or LOCAL_PUBLIC to a directory for a dry run. A dry run writes only to that
+directory and works while PUBLICATION_APPROVED is off, so eval can read the exact results.json before the switch."""
 
 import argparse
 import datetime as dt
@@ -45,15 +46,15 @@ def set_entry(set_key, pin):
     if len(labels) != 1:
         raise Refused(f"No single display label for {set_key} in config.SETS")
     label = labels[0]
-    return {"k": set_key, "id": label["id"], "he": label["he"], "en": label["en"], "release": pin["dataset_revision"]}
+    return {"k": set_key, "id": pin.get("display_id", label["id"]), "he": label["he"], "en": label["en"], "release": pin["dataset_revision"]}
 
 
 def cer_percent(score):
     return round(100 * score["edits"] / score["chars"], 2)
 
 
-def publish(public, raw, path, approved_sha256, *, ours=False, run_by_heocr=False, today=None):
-    if not config.PUBLICATION_APPROVED:
+def publish(public, raw, path, approved_sha256, *, ours=False, run_by_heocr=False, today=None, dry_run=False, verified=None):
+    if not config.PUBLICATION_APPROVED and not dry_run:
         raise Refused("Publication is closed pending eval sign-off")
     if ours and run_by_heocr:
         raise Refused("A row is either HeOCR's own system or a reader HeOCR ran, not both")
@@ -65,6 +66,8 @@ def publish(public, raw, path, approved_sha256, *, ours=False, run_by_heocr=Fals
     pin = approved_set(set_key)
     sid = system_id(system)
     today = (today or dt.datetime.now(dt.timezone.utc).date()).isoformat()
+    if verified is not None and dt.date.fromisoformat(verified).isoformat() != verified:
+        raise Refused("--verified takes YYYY-MM-DD")
 
     res = get_json(public, "results.json", None) or {"example": False, "updated": None, "sets": [], "systems": []}
     entry = set_entry(set_key, pin)
@@ -96,6 +99,8 @@ def publish(public, raw, path, approved_sha256, *, ours=False, run_by_heocr=Fals
                                   **{k: result["score"][k] for k in ("carriers", "chars", "edits")},
                                   "result_sha256": result["result_sha256"], "file_sha256": digest,
                                   "submission": path}
+    if verified is not None:
+        row["verified"] = verified
     res["updated"] = today
     public.put_bytes(path, raw)
     put_json(public, "results.json", res)
@@ -107,20 +112,23 @@ def main(argv=None):
     parser.add_argument("path", help="submissions/SET/SYSTEM-VERSION.json as merged")
     parser.add_argument("--approved-sha256", required=True, help="SHA-256 of the file's bytes from eval's written approval")
     parser.add_argument("--ref", default="origin/main", help="merged branch to read the file from")
+    parser.add_argument("--verified", help="YYYY-MM-DD on which eval reproduced the result (shown as verified)")
     who = parser.add_mutually_exclusive_group()
     who.add_argument("--ours", action="store_true", help="HeOCR's own system: shown as ours, never the best mark")
     who.add_argument("--run-by-heocr", action="store_true", help="another reader whose outputs HeOCR produced")
     args = parser.parse_args(argv)
     try:
         raw = merged_bytes(args.path, args.ref)
-        if os.environ.get("LOCAL_PUBLIC"):
+        dry_run = bool(os.environ.get("LOCAL_PUBLIC"))
+        if dry_run:
             public = LocalStore(os.environ["LOCAL_PUBLIC"])
         elif os.environ.get("HF_TOKEN"):
             public = HubStore(config.PUBLIC_REPO, os.environ["HF_TOKEN"])
         else:
             raise Refused("Set HF_TOKEN, or LOCAL_PUBLIC for a dry run")
         sid, changed = publish(public, raw, args.path, args.approved_sha256,
-                               ours=args.ours, run_by_heocr=args.run_by_heocr)
+                               ours=args.ours, run_by_heocr=args.run_by_heocr, dry_run=dry_run,
+                               verified=args.verified)
         print(("published " if changed else "already published ") + sid)
     except (ValueError, OSError, KeyError) as exc:
         parser.exit(1, f"{exc}\n")
