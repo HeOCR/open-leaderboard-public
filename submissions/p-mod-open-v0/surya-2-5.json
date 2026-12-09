@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "971c7e1ca9b7ec61ac48bedb7d56637b635c3acf851bca202c204a77639d4389",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 5175,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR (example of the public flow)",
+    "name": "surya",
+    "params": 689000000,
+    "run": "local",
+    "settings": "surya-ocr 0.24.1 (pip install surya-ocr==0.24.1), model datalab-to/surya-ocr-2.5-gguf at bb8e8dc4ee1dd3609bf31b3f738d70589ffb7ec2 via llama.cpp llama-server on Apple Metal; surya_ocr IMAGES_DIR --output_dir OUT (full-page mode, defaults); blocks in Surya's reading order, HTML to text with one line per paragraph, heading, list item, line break or table row (cells joined by spaces), via the script in the submission PR",
+    "type": "open",
+    "version": "2.5"
+  },
+  "training_declaration": "unknown"
+}
