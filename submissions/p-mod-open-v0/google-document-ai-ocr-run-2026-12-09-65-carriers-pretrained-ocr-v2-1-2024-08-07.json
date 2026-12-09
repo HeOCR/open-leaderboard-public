@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "e66cf73f30bfc62a37c63f9a47de69ace10842f6fc271e56d1bc41719e4fb156",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 12659,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "Google Document AI OCR (run 2026-12-09, 65 carriers)",
+    "params": null,
+    "run": "cloud",
+    "settings": "pretrained-ocr-v2.1-2024-08-07, fieldMask text,pages.pageNumber. Hosted, run 2026-12-09. REST requests with no language hint, each image in its own media type.",
+    "type": "paid",
+    "version": "pretrained-ocr-v2.1-2024-08-07"
+  },
+  "training_declaration": "unknown"
+}
