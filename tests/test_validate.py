@@ -2,9 +2,11 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 from re import escape
 
 from approve import main as review, row
+from openlb import config
 from openlb.validate import Refused, check_form, unpack
 
 
@@ -36,8 +38,9 @@ class IntakeTests(unittest.TestCase):
                       training_declaration='yes')
         self.assertEqual(row(system, {'modern': record})['trained'], {'modern': 'yes'})
 
-    def test_publication_is_closed_by_default(self):
-        with self.assertRaisesRegex(SystemExit, 'Publication is closed'):
+    def test_approve_refuses_while_publication_is_closed(self):
+        with patch.object(config, 'PUBLICATION_APPROVED', False), \
+                self.assertRaisesRegex(SystemExit, 'Publication is closed'):
             review(['approve', 'reader-1'])
 
     def test_missing_is_empty_and_counted(self):

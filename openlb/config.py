@@ -9,7 +9,7 @@ BENCH_COMMIT = "18a0f5f966be29241407c52ff7dd5818cea5735d"   # heocr-bench pinned
 
 # Worker scoring and publication are separate from results-only PR intake.
 LAUNCH_SCORER_ACCEPTED = False
-PUBLICATION_APPROVED = False  # Enable after eval signs off on the launch.
+PUBLICATION_APPROVED = True  # Eval signed off on 2026-12-09 (results.json 444016a1, seven P-mod-open v0 rows).
 
 # The results-only PR intake has its own allowlist. See SUBMITTING.md for the
 # required pins. The SETS placeholder above plays no part in it.
