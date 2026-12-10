@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 from . import config
-from .public_results import approved_set, validate_result
+from .public_results import METRICS, approved_set, validate_result
 from .store import HubStore, LocalStore, get_json, put_json
 from .validate import Refused, system_id
 
@@ -42,6 +42,9 @@ def merged_bytes(path, ref, root=ROOT):
 
 
 def set_entry(set_key, pin):
+    if pin.get("family") == "external":
+        return {"k": set_key, "id": pin["display_id"], "he": pin["he"], "en": pin["en"],
+                "release": pin["dataset_revision"], "metric": pin["metric"], "script_type": pin["script_type"]}
     labels = [s for s in config.SETS.values() if s.get("bench_id") == pin["bench_id"]]
     if len(labels) != 1:
         raise Refused(f"No single display label for {set_key} in config.SETS")
@@ -49,8 +52,11 @@ def set_entry(set_key, pin):
     return {"k": set_key, "id": pin.get("display_id", label["id"]), "he": label["he"], "en": label["en"], "release": pin["dataset_revision"]}
 
 
-def cer_percent(score):
-    return round(100 * score["edits"] / score["chars"], 2)
+def score_percent(score):
+    if score["metric"] == "test_pass":
+        return 100 * (score["tests"] - score["passed"]) / score["tests"]
+    value = 100 * score["edits"] / score["chars"]
+    return round(value, 2) if score["metric"] == "micro_page_cer" else value
 
 
 def publish(public, raw, path, approved_sha256, *, ours=False, run_by_heocr=False, today=None, dry_run=False, verified=None):
@@ -94,12 +100,17 @@ def publish(public, raw, path, approved_sha256, *, ours=False, run_by_heocr=Fals
             return sid, False
         raise Refused(f"{sid} already has a result on {set_key}: take it down before publishing a correction")
     row["trained"][set_key] = result["training_declaration"]
-    row["scores"][set_key] = cer_percent(result["score"])
-    row["provenance"][set_key] = {**result["provenance"], "headline_view": result["score"]["view"],
-                                  **{k: result["score"][k] for k in ("carriers", "chars", "edits")},
+    score = result["score"]
+    row["scores"][set_key] = score_percent(score)
+    counts = {key: score[key] for key in METRICS[score["metric"]]}
+    if pin.get("family") == "external":
+        counts["verified"] = verified
+        if "owner_metric" in score:
+            counts["owner_metric"] = score["owner_metric"]
+    row["provenance"][set_key] = {**result["provenance"], "headline_view": score["view"], **counts,
                                   "result_sha256": result["result_sha256"], "file_sha256": digest,
                                   "submission": path}
-    if verified is not None:
+    if verified is not None and pin.get("family") != "external":
         row["verified"] = verified
     res["updated"] = today
     public.put_bytes(path, raw)

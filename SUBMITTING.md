@@ -1,8 +1,6 @@
 # Submit an open-set result
 
-The approved sets are listed in
-`PUBLIC_PR_SETS` in [`openlb/config.py`](openlb/config.py). Today that is
-`p-mod-open-v0`. It is version 0: its figures are not comparable with P-mod-open
+Use the sets with `approved: true` in [the set configuration](openlb/config.py) and [external catalog](openlb/external_sets.json). Pending sets can be scored locally but cannot accept results PRs. For P-mod-open v0, its figures are not comparable with P-mod-open
 v0.1 on the benchmarks page. Its public images have the State emblem masked,
 while the released v0 scores were run on the unmasked originals.
 
@@ -11,15 +9,20 @@ while the released v0 scores were run on the unmasked originals.
 1. Pick a versioned set from the allowlist. Get the exact public dataset at
    its `dataset_revision` and use the `bench_commit` from that same entry.
    Create a Python 3.11+ environment and install the public scorer at that
-   commit, replacing `BENCH_COMMIT` below with the full hex commit ID.
+   commit, replacing `BENCH_COMMIT` below with the full hex commit ID. Use
+   `heocr-bench[external]` for the external sets and `heocr-bench[external,omni]`
+   for OmniParseBench, which needs Python 3.12 or later. The OmniParse extra installs the owner wheel by SHA-256.
 
    ```sh
    python -m pip install 'heocr-bench @ git+https://github.com/HeOCR/heocr-bench.git@BENCH_COMMIT'
    ```
 
-2. Run your system on the release images. Put its outputs in a directory
-   outside this checkout. Use one UTF-8 `<carrier-id>.txt` per image, in
-   logical reading order. Use an empty file when the system returns no text.
+2. Run your system on the release inputs. For an external set, run
+   `heocr-bench units --set SET_KEY` for the expected IDs and input locations.
+   Save one UTF-8 `<unit-id>.txt` per unit outside this checkout, in logical
+   reading order. For OmniParseBench, save page HTML in the same `.txt` files.
+   Use an empty file when the system returns no output. The scorer rejects
+   missing IDs, extra files, symlinks and invalid UTF-8.
    Include `metadata.json` as described in the
    [public scorer instructions](https://github.com/HeOCR/heocr-bench#install-and-score).
    The PR uses the reader name and version from this file.
@@ -72,37 +75,34 @@ result is published to the leaderboard.
 
 ## Register a public release
 
-Maintainers add a versioned set key to `PUBLIC_PR_SETS` in a reviewed code PR
-after eval approves the public release and scorer. Each entry has
-`bench_id`, `split`, `dataset` (the public Hugging Face dataset ID),
-`dataset_revision` (the exact 40-character commit), `manifest_sha256`,
-`headline_view`, `bench_commit` and `scorer_version`. The scorer's registry
-must designate that split public and carry the same dataset, revision,
-manifest and headline view. The Worker’s private-test placeholder is outside
-this allowlist.
+Maintain the external catalog in [`openlb/external_sets.json`](openlb/external_sets.json).
+Add new entries with `approved: false`, their dataset revision, manifest SHA-256,
+scorer Git commit, metric, view and denominators. When eval approves the pins,
+terms and metric, flip that entry to `approved: true` in a reviewed code PR.
+The site consumes the same catalog. Refresh its copy and regenerate both
+languages after the approval PR merges.
 
-## Proposed sets (not yet open for results)
+## External sets
 
-`PROPOSED_PR_SETS` in [`openlb/config.py`](openlb/config.py) lists the public external benchmarks the board is
-meant to take next. HebOCRBench v1 is not listed (its references are withheld), nor CC-OCR, MTVQA or RRC-MLT
-(no Hebrew). GlotOCR is gated on Hugging Face: accept its terms, download it yourself and pass `--data`.
-A result for a proposed set is refused until eval approves the set and it moves into
-`PUBLIC_PR_SETS` with its pins:
+The [catalog](openlb/external_sets.json) records the current approval flags and
+full scorer and dataset pins. Pending sets can be scored with the pinned scorer
+using `heocr-bench score --set SET_KEY --preds ../reader-output`. Add `--data DIR`
+for a local copy. GlotOCR, CHURRO-DS and METATR require this option. HeOCR does
+not redistribute images, references or predictions. METATR is drawn from
+CHURRO’s test set. The scores are reported separately and never pooled.
 
-| Key | Set | Script type | Metric (ranking) | Owner's metric, shown beside |
+| Key | Script type | Units | Licence and access | Headline metric |
 | --- | --- | --- | --- | --- |
-| `dictarashi-test` | DictaRashi, Rashi-script test lines | printed | micro CER | the paper's letters-only CER |
-| `glotocr-heb` | GlotOCR Bench, Hebrew-script part | printed | micro CER | GlotOCR's mean capped CER |
-| `rivok-v1-oldbooks` | Rivok Labs set-v1, old-book lines | printed | micro CER | Rivok's own CER |
-| `rivok-v1-mixed-he` | Rivok Labs set-v1, mixed lines with a Hebrew letter | printed | micro CER | Rivok's own CER |
-| `rivok-v1-pages` | Rivok Labs set-v1, pages | printed | micro CER | Rivok's own CER |
-| `omniparse-heb` | OmniParseBench, Hebrew-script tests | printed | tests passed | – |
-| `churro-ds-heb` | CHURRO-DS, Hebrew pages | handwritten | micro CER | CHURRO's mean normalized Levenshtein similarity (higher is better) |
-| `metatr` | METATR, Hebrew pages (overlaps CHURRO-DS) | handwritten | micro CER | – (its evaluation code is not published) |
+| `dictarashi-test` | printed | 1,120 lines | CC BY-NC 4.0, fetch upstream | pooled CER |
+| `glotocr-heb` | printed | 200 images | Evaluation only, no training or redistribution. Request access and download from Hugging Face. | pooled CER |
+| `rivok-v1-oldbooks` | printed | 1,087 lines | CC BY-SA 4.0 data, Apache-2.0 scorer, fetch upstream | pooled CER |
+| `rivok-v1-mixed-he` | printed | 180 lines | CC BY-SA 4.0 data, Apache-2.0 scorer, fetch upstream | pooled CER |
+| `rivok-v1-pages` | printed | 9 pages | CC BY-SA 4.0 data, Apache-2.0 scorer, fetch upstream | pooled CER |
+| `omniparse-heb` | printed | 9 pages, 30 tests | Tests CC BY 4.0, FinePDFs ODC-BY, other document rights vary by source. Fetch upstream. | failure share |
+| `churro-ds-heb` | handwritten | 30 pages | Research purposes only. Download your own copy. | pooled CER |
+| `metatr` | handwritten | 10 pages | No stated licence. Download your own copy for local scoring. | pooled CER |
 
-The scorer does not host set data. It checks pinned file hashes and scores with `heocr_bench.open_sets`. Users fetch gated or research-only data themselves and must not redistribute it. CHURRO-DS is for research purposes only. METATR has no stated licence; its permission remains unresolved. METATR is drawn from CHURRO’s test set; never pool the two. The same command as above works with
-`--set KEY`, and `--data DIR` points it at a local copy of the same bytes. The set's owner keeps the terms of
-the images and references.
+HebOCRBench v1 withholds references. CC-OCR, MTVQA and RRC-MLT have no Hebrew subset.
 
 A result for one of these sets has the same fields as a P-mod-open result. Its `score` follows the set's metric:
 

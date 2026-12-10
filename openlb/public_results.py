@@ -43,9 +43,9 @@ def approved_set(set_key):
         raise Refused("Invalid public set key")
     pin = config.PUBLIC_PR_SETS.get(set_key)
     if pin is None:
-        if set_key in config.PROPOSED_PR_SETS:
-            raise Refused("This set is proposed but not yet approved for results PRs. See PROPOSED_PR_SETS in openlb/config.py.")
-        raise Refused("This set is not approved for results PRs. See PUBLIC_PR_SETS in openlb/config.py.")
+        raise Refused("Unknown public set. See PUBLIC_PR_SETS in openlb/config.py.")
+    if pin.get("approved") is not True:
+        raise Refused("This set is pending approval. Results are closed until eval approves the set.")
     if metric_of(pin) not in METRICS:
         raise Refused("The public set names an unknown metric")
     for key, length in (("dataset_revision", 40), ("bench_commit", 40), ("manifest_sha256", 64)):
@@ -124,6 +124,9 @@ def validate_result(raw, path=None):
     for key, minimum in zip(counts, (1, 1, 0)):
         if type(score[key]) is not int or not minimum <= score[key] < 2**53:
             raise Refused(f"{key} must be an integer in range")
+    for key in ("carriers", "chars", "tests"):
+        if key in pin and score.get(key) != pin[key]:
+            raise Refused(f"{key} must match the registered count for this set")
     if metric_of(pin) == "test_pass":
         if score["passed"] > score["tests"] or score["carriers"] > score["tests"]:
             raise Refused("Expected passed <= tests and at least one test per carrier")
@@ -132,7 +135,8 @@ def validate_result(raw, path=None):
     if "owner_metric" in score:
         owner = score["owner_metric"]
         exact_fields(owner, ("name", "value"), "Owner metric")
-        if owner["name"] != pin["owner_metric"] or type(owner["value"]) not in (int, float) or not 0 <= owner["value"] < 2**53:
+        limit = 1 if owner["name"] in ("churro_nls_mean", "glotocr_cer_mean") else 2**53 - 1
+        if owner["name"] != pin["owner_metric"] or type(owner["value"]) not in (int, float) or not 0 <= owner["value"] <= limit:
             raise Refused("Owner metric does not match the approved public set")
 
     if result["result_sha256"] != result_digest(result):
@@ -165,7 +169,11 @@ def registered_public_split(pin):
     if pin.get("family") == "external":   # an upstream set, fetched by the scorer from its own source at a pinned revision
         expected = {"reference_access": "public", "source": pin["dataset"], "revision": pin["dataset_revision"],
                     "manifest_sha256": pin["manifest_sha256"], "headline_view": pin["headline_view"],
-                    "metric": metric_of(pin)}
+                    "metric": metric_of(pin), "units": pin["carriers"]}
+        if "tests" in pin:
+            expected["tests"] = pin["tests"]
+        if (desc.get("owner_metric") or {}).get("name") != pin.get("owner_metric"):
+            raise Refused("Scorer registry does not match the approved owner metric")
     else:
         expected = {"reference_access": "public", "dataset": pin["dataset"], "revision": pin["dataset_revision"],
                     "manifest_sha256": pin["manifest_sha256"], "headline_view": pin["headline_view"]}
@@ -195,6 +203,8 @@ def score_open_set(pin, preds, data):
 def build_result(args, *, root=None):
     pin = approved_set(args.set)
     root = root or Path(__file__).resolve().parents[1]
+    if pin.get("access") in {"gated", "user-download"} and args.data is None:
+        raise Refused("This set requires a user-obtained local copy via --data")
     for path in (args.preds, args.data):
         if path and path.resolve().is_relative_to(root):
             raise Refused("Keep predictions and dataset files outside this repository")
