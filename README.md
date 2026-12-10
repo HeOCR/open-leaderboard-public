@@ -40,7 +40,7 @@ JSON file of aggregate counts in a pull request; your images, outputs and code s
    row then appears on the board. [The Surya 2.5 PR](https://github.com/HeOCR/open-leaderboard-public/pull/20)
    is a worked example, including how its outputs were turned into text files.
 
-More sets are proposed: the public external benchmarks (DictaRashi, GlotOCR, Rivok, OmniParseBench, CHURRO-DS),
+More sets are proposed: the public external benchmarks (DictaRashi, GlotOCR, Rivok, OmniParseBench, CHURRO-DS, METATR),
 listed under "Proposed sets" in SUBMITTING.md. They open for results when eval approves them.
 
 [SUBMITTING.md](SUBMITTING.md) has the details: the JSON fields, the digest, and how maintainers merge and publish.

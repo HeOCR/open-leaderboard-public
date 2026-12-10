@@ -40,18 +40,19 @@ def _external(bench_id, display_id, he, en, metric="micro_cer", view="all", owne
 
 PROPOSED_PR_SETS = {
     "dictarashi-test": _external("dictarashi-test", "DictaRashi", "כתב רש\"י (DictaRashi)", "Rashi script (DictaRashi)",
-                                 owner_metric="paper_cer_letters"),
+                                 owner_metric="dictarashi_letters_cer"),
     "glotocr-heb": _external("glotocr-heb", "GlotOCR Bench (Hebrew script)", "GlotOCR (כתב עברי)", "GlotOCR (Hebrew script)",
-                             owner_metric="glotocr_cer"),
+                             owner_metric="glotocr_cer_mean"),
     "rivok-v1-oldbooks": _external("rivok-v1-oldbooks", "Rivok set-v1, old books", "Rivok: ספרים ישנים", "Rivok: old books",
-                                   owner_metric="rivok_cer"),
+                                   owner_metric="rivok_oldbooks_cer"),
     "rivok-v1-mixed-he": _external("rivok-v1-mixed-he", "Rivok set-v1, mixed lines", "Rivok: שורות מעורבות", "Rivok: mixed lines",
-                                   owner_metric="rivok_cer"),
-    "rivok-v1-pages": _external("rivok-v1-pages", "Rivok set-v1, pages", "Rivok: עמודים", "Rivok: pages", owner_metric="rivok_cer"),
+                                   owner_metric="rivok_mixed_cer"),
+    "rivok-v1-pages": _external("rivok-v1-pages", "Rivok set-v1, pages", "Rivok: עמודים", "Rivok: pages", owner_metric="rivok_page_cer"),
     "omniparse-heb": _external("omniparse-heb", "OmniParseBench (Hebrew script)", "OmniParseBench (כתב עברי)",
                                "OmniParseBench (Hebrew script)", metric="test_pass"),
     "churro-ds-heb": _external("churro-ds-heb", "CHURRO-DS (Hebrew)", "CHURRO-DS (עברית)", "CHURRO-DS (Hebrew)",
-                               owner_metric="churro_normalized_levenshtein"),
+                               owner_metric="churro_nls_mean"),
+    "metatr": _external("metatr", "METATR (Hebrew)", "METATR (עברית)", "METATR (Hebrew)"),
 }
 
 PUBLIC_REPO = os.environ.get("RESULTS_REPO", "HeOCR/open-leaderboard-results")           # public, CC0
