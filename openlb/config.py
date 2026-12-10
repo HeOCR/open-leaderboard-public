@@ -1,5 +1,7 @@
 """Submission, Worker and publication configuration."""
+import json
 import os
+from pathlib import Path
 
 # Default set metadata for the disabled Worker intake.
 SETS = {
@@ -16,6 +18,7 @@ PUBLICATION_APPROVED = True  # Eval signed off on 2026-12-09 (results.json 44401
 PUBLIC_PR_SETS = {
     # Approved public release for results-only PRs.
     "p-mod-open-v0": {
+        "approved": True,
         "bench_id": "p-mod-open-v0",
         "display_id": "P-mod-open v0",
         "split": "test",
@@ -26,6 +29,8 @@ PUBLIC_PR_SETS = {
         "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
         "scorer_version": "0.1.0",
     },
+    # Eval approval is recorded per set in this catalog. All pins are populated before opening intake.
+    **json.loads(Path(__file__).with_name("external_sets.json").read_text(encoding="utf-8")),
 }
 
 PUBLIC_REPO = os.environ.get("RESULTS_REPO", "HeOCR/open-leaderboard-results")           # public, CC0

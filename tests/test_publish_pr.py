@@ -14,7 +14,7 @@ from openlb.validate import Refused
 class PublishMergedResultTests(unittest.TestCase):
     def setUp(self):
         self.pin = {
-            "bench_id": "demo-open", "split": "public", "dataset": "Example/open",
+            "approved": True, "bench_id": "demo-open", "split": "public", "dataset": "Example/open",
             "dataset_revision": "a" * 40, "manifest_sha256": "b" * 64,
             "bench_commit": "c" * 40, "scorer_version": "1.2.3", "headline_view": "filtered",
         }

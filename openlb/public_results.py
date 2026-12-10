@@ -11,14 +11,31 @@ from . import config
 from .validate import Refused, check_form, system_id
 
 SCHEMA = "heocr-open-result-v1"
-METRIC = "micro_page_cer"
+METRIC = "micro_page_cer"   # P-mod-open v0: heocr-bench's registered page-CER path
+# Each approved set names its metric (default METRIC). The CER metrics pool edits over reference characters; test_pass
+# counts the set's own pass/fail tests (OmniParseBench). The score fields after "metric" and "view" follow the metric.
+METRICS = {
+    "micro_page_cer": ("carriers", "chars", "edits"),
+    "micro_cer": ("carriers", "chars", "edits"),
+    "test_pass": ("carriers", "tests", "passed"),
+}
 MAX_RESULT_BYTES = 8192
 SCORER_REPO = "https://github.com/HeOCR/heocr-bench"
 SYSTEM_FIELDS = ("name", "version", "type", "run", "settings", "by", "params")
 PROVENANCE_FIELDS = ("dataset_revision", "manifest_sha256", "bench_commit", "scorer_version")
-SCORE_FIELDS = ("metric", "view", "carriers", "chars", "edits")
+SCORE_FIELDS = ("metric", "view", "carriers", "chars", "edits")   # P-mod-open v0; see score_fields()
 RESULT_FIELDS = ("schema", "set", "system", "training_declaration", "consent_cc0",
                  "provenance", "score", "result_sha256")
+
+
+def metric_of(pin):
+    return pin.get("metric", METRIC)
+
+
+def score_fields(pin):
+    """The exact score fields for a set: metric, view, the metric's counts and, where the set has one, its owner's metric."""
+    fields = ("metric", "view") + METRICS[metric_of(pin)]
+    return fields + ("owner_metric",) if pin.get("owner_metric") else fields
 
 
 def approved_set(set_key):
@@ -26,7 +43,11 @@ def approved_set(set_key):
         raise Refused("Invalid public set key")
     pin = config.PUBLIC_PR_SETS.get(set_key)
     if pin is None:
-        raise Refused("This set is not approved for results PRs. See PUBLIC_PR_SETS in openlb/config.py.")
+        raise Refused("Unknown public set. See PUBLIC_PR_SETS in openlb/config.py.")
+    if pin.get("approved") is not True:
+        raise Refused("This set is pending approval. Results are closed until eval approves the set.")
+    if metric_of(pin) not in METRICS:
+        raise Refused("The public set names an unknown metric")
     for key, length in (("dataset_revision", 40), ("bench_commit", 40), ("manifest_sha256", 64)):
         if not re.fullmatch(rf"[0-9a-f]{{{length}}}", pin.get(key, "")):
             raise Refused(f"The public set needs a complete {key} pin")
@@ -96,14 +117,27 @@ def validate_result(raw, path=None):
             raise Refused(f"{key} does not match the approved public set")
 
     score = result["score"]
-    exact_fields(score, SCORE_FIELDS, "Score")
-    if score["metric"] != METRIC or score["view"] != pin["headline_view"]:
+    exact_fields(score, score_fields(pin), "Score")
+    if score["metric"] != metric_of(pin) or score["view"] != pin["headline_view"]:
         raise Refused("Score metric or view does not match the approved public set")
-    for key, minimum in (("carriers", 1), ("chars", 1), ("edits", 0)):
+    counts = METRICS[metric_of(pin)]
+    for key, minimum in zip(counts, (1, 1, 0)):
         if type(score[key]) is not int or not minimum <= score[key] < 2**53:
             raise Refused(f"{key} must be an integer in range")
-    if score["carriers"] > score["chars"]:
+    for key in ("carriers", "chars", "tests"):
+        if key in pin and score.get(key) != pin[key]:
+            raise Refused(f"{key} must match the registered count for this set")
+    if metric_of(pin) == "test_pass":
+        if score["passed"] > score["tests"] or score["carriers"] > score["tests"]:
+            raise Refused("Expected passed <= tests and at least one test per carrier")
+    elif score["carriers"] > score["chars"]:
         raise Refused("Expected at least one counted character per carrier")
+    if "owner_metric" in score:
+        owner = score["owner_metric"]
+        exact_fields(owner, ("name", "value"), "Owner metric")
+        limit = 1 if owner["name"] in ("churro_nls_mean", "glotocr_cer_mean") else 2**53 - 1
+        if owner["name"] != pin["owner_metric"] or type(owner["value"]) not in (int, float) or not 0 <= owner["value"] <= limit:
+            raise Refused("Owner metric does not match the approved public set")
 
     if result["result_sha256"] != result_digest(result):
         raise Refused("Result SHA-256 does not match the contents")
@@ -132,8 +166,17 @@ def registered_public_split(pin):
     from heocr_bench.data import split_descriptor
 
     desc = split_descriptor(pin["bench_id"], pin["split"])
-    expected = {"reference_access": "public", "dataset": pin["dataset"], "revision": pin["dataset_revision"],
-                "manifest_sha256": pin["manifest_sha256"], "headline_view": pin["headline_view"]}
+    if pin.get("family") == "external":   # an upstream set, fetched by the scorer from its own source at a pinned revision
+        expected = {"reference_access": "public", "source": pin["dataset"], "revision": pin["dataset_revision"],
+                    "manifest_sha256": pin["manifest_sha256"], "headline_view": pin["headline_view"],
+                    "metric": metric_of(pin), "units": pin["carriers"]}
+        if "tests" in pin:
+            expected["tests"] = pin["tests"]
+        if (desc.get("owner_metric") or {}).get("name") != pin.get("owner_metric"):
+            raise Refused("Scorer registry does not match the approved owner metric")
+    else:
+        expected = {"reference_access": "public", "dataset": pin["dataset"], "revision": pin["dataset_revision"],
+                    "manifest_sha256": pin["manifest_sha256"], "headline_view": pin["headline_view"]}
     if any(desc.get(key) != value for key, value in expected.items()):
         raise Refused("Scorer registry does not match the approved public dataset")
     return desc
@@ -142,6 +185,13 @@ def registered_public_split(pin):
 def score_open_set(pin, preds, data):
     """Run the public scorer's registered page-CER path with exact release pins."""
     desc = registered_public_split(pin)
+    if pin.get("family") == "external":
+        from heocr_bench.open_sets import score_set
+
+        details, counts = score_set(pin["bench_id"], preds, data)
+        if counts.get("metric") != metric_of(pin) or counts.get("view") != pin["headline_view"]:
+            raise Refused("The scorer's metric or view does not match the approved public set")
+        return details, counts
     from heocr_bench.data import load_carriers, load_submission
     from heocr_bench.scoring import score_submission
 
@@ -153,6 +203,8 @@ def score_open_set(pin, preds, data):
 def build_result(args, *, root=None):
     pin = approved_set(args.set)
     root = root or Path(__file__).resolve().parents[1]
+    if pin.get("access") in {"gated", "user-download"} and args.data is None:
+        raise Refused("This set requires a user-obtained local copy via --data")
     for path in (args.preds, args.data):
         if path and path.resolve().is_relative_to(root):
             raise Refused("Keep predictions and dataset files outside this repository")
@@ -170,9 +222,14 @@ def build_result(args, *, root=None):
         "training_declaration": args.trained,
         "consent_cc0": args.cc0,
         "provenance": {key: pin[key] for key in PROVENANCE_FIELDS},
-        "score": {"metric": METRIC, "view": pin["headline_view"],
-                  **{key: counts[key] for key in ("carriers", "chars", "edits")}},
+        "score": {"metric": metric_of(pin), "view": pin["headline_view"],
+                  **{key: counts[key] for key in METRICS[metric_of(pin)]}},
     }
+    if pin.get("owner_metric"):
+        owner = counts.get("owner_metric") or {}
+        if owner.get("name") != pin["owner_metric"]:
+            raise Refused("The scorer did not report the set's owner metric")
+        result["score"]["owner_metric"] = {"name": owner["name"], "value": owner["value"]}
     result["result_sha256"] = result_digest(result)
     content = encode_result(result)
     relative = result_path(result)
