@@ -25,8 +25,9 @@ while the released v0 scores were run on the unmasked originals.
    The PR uses the reader name and version from this file.
 3. From the leaderboard checkout, run the submission command. It calls the
    same public scorer as `heocr-bench score`, checks the release pins, and
-   prints the generated JSON path. Omit `--data` to let the scorer load the
-   exact public revision itself. Use `--trained yes`, `no` or `unknown`
+   prints the generated JSON path. For unrestricted sets, omit `--data` to let the scorer load the
+   exact public revision itself. For GlotOCR, CHURRO-DS and METATR, obtain
+   your own authorized copy and pass `--data`. Use `--trained yes`, `no` or `unknown`
    for the system's training exposure to this set's images or references.
 
    ```sh
@@ -88,19 +89,18 @@ meant to take next. HebOCRBench v1 is not listed (its references are withheld), 
 A result for a proposed set is refused until eval approves the set and it moves into
 `PUBLIC_PR_SETS` with its pins:
 
-| Key | Set | Metric (ranking) | Owner's metric, shown beside |
-| --- | --- | --- | --- |
-| `dictarashi-test` | DictaRashi, Rashi-script test lines | micro CER | the paper's letters-only CER |
-| `glotocr-heb` | GlotOCR Bench, Hebrew-script part | micro CER | GlotOCR's mean capped CER |
-| `rivok-v1-oldbooks` | Rivok Labs set-v1, old-book lines | micro CER | Rivok's own CER |
-| `rivok-v1-mixed-he` | Rivok Labs set-v1, mixed lines with a Hebrew letter | micro CER | Rivok's own CER |
-| `rivok-v1-pages` | Rivok Labs set-v1, pages | micro CER | Rivok's own CER |
-| `omniparse-heb` | OmniParseBench, Hebrew-script tests | tests passed | – |
-| `churro-ds-heb` | CHURRO-DS, Hebrew pages | micro CER | CHURRO's mean normalized Levenshtein similarity (higher is better) |
-| `metatr` | METATR, Hebrew pages (overlaps CHURRO-DS) | micro CER | – (its evaluation code is not published) |
+| Key | Set | Script type | Metric (ranking) | Owner's metric, shown beside |
+| --- | --- | --- | --- | --- |
+| `dictarashi-test` | DictaRashi, Rashi-script test lines | printed | micro CER | the paper's letters-only CER |
+| `glotocr-heb` | GlotOCR Bench, Hebrew-script part | printed | micro CER | GlotOCR's mean capped CER |
+| `rivok-v1-oldbooks` | Rivok Labs set-v1, old-book lines | printed | micro CER | Rivok's own CER |
+| `rivok-v1-mixed-he` | Rivok Labs set-v1, mixed lines with a Hebrew letter | printed | micro CER | Rivok's own CER |
+| `rivok-v1-pages` | Rivok Labs set-v1, pages | printed | micro CER | Rivok's own CER |
+| `omniparse-heb` | OmniParseBench, Hebrew-script tests | printed | tests passed | – |
+| `churro-ds-heb` | CHURRO-DS, Hebrew pages | handwritten | micro CER | CHURRO's mean normalized Levenshtein similarity (higher is better) |
+| `metatr` | METATR, Hebrew pages (overlaps CHURRO-DS) | handwritten | micro CER | – (its evaluation code is not published) |
 
-For these sets the scorer does not host any data. `heocr-bench` fetches each set from its owner at a pinned
-revision, checks the file hashes, and scores with `heocr_bench.open_sets`. The same command as above works with
+The scorer does not host set data. It checks pinned file hashes and scores with `heocr_bench.open_sets`. Users fetch gated or research-only data themselves and must not redistribute it. CHURRO-DS is for research purposes only. METATR has no stated licence; its permission remains unresolved. METATR is drawn from CHURRO’s test set; never pool the two. The same command as above works with
 `--set KEY`, and `--data DIR` points it at a local copy of the same bytes. The set's owner keeps the terms of
 the images and references.
 
@@ -109,6 +109,10 @@ A result for one of these sets has the same fields as a P-mod-open result. Its `
 - micro CER sets: `metric`, `view`, `carriers`, `chars`, `edits`, and `owner_metric` (`name`, `value`) where the set has one;
 - `omniparse-heb`: `metric` `test_pass`, `view`, `carriers`, `tests`, `passed`.
 
-The board ranks by our pooled CER: edits over reference characters after NFKC and the pinned `line_fold_v1`
+For OmniParseBench, display and rank failure share `(tests - passed) / tests` (lower is better). For CER sets the board ranks by our pooled CER: edits over reference characters after NFKC and the pinned `line_fold_v1`
 folds, the same normalisation on every set. The owner's metric is shown beside it, so a row can be compared
 with the owner's paper. HeOCR's own sets join this list as their open DEV parts are published.
+
+## Contributing
+
+Discuss proposed sets and scoring changes in an issue, then open a code PR with tests and documentation. Never commit benchmark images, references, predictions or credentials. Maintainers require eval approval for each set, metric, access terms and exact pins before accepting results. See the scorer’s registry and documentation for reproducibility; report licensing uncertainties rather than assuming permission.

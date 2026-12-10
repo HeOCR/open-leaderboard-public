@@ -32,10 +32,10 @@ PUBLIC_PR_SETS = {
 # upstream revision (family "external"). A set moves into PUBLIC_PR_SETS, with its pins filled in from the heocr-bench
 # release, only with eval's OK; until then a result for it is refused. HeOCR's own sets' open DEV parts join the same way.
 # The pins are left empty here on purpose: they come from heocr-bench's registry.json at the approved bench_commit.
-def _external(bench_id, display_id, he, en, metric="micro_cer", view="all", owner_metric=None):
+def _external(bench_id, display_id, he, en, metric="micro_cer", view="all", owner_metric=None, script_type="printed"):
     return {"bench_id": bench_id, "display_id": display_id, "he": he, "en": en, "family": "external", "split": "test",
             "dataset": None, "dataset_revision": None, "manifest_sha256": None, "headline_view": view,
-            "metric": metric, "owner_metric": owner_metric, "bench_commit": None, "scorer_version": None}
+            "metric": metric, "owner_metric": owner_metric, "script_type": script_type, "bench_commit": None, "scorer_version": None}
 
 
 PROPOSED_PR_SETS = {
@@ -51,8 +51,8 @@ PROPOSED_PR_SETS = {
     "omniparse-heb": _external("omniparse-heb", "OmniParseBench (Hebrew script)", "OmniParseBench (כתב עברי)",
                                "OmniParseBench (Hebrew script)", metric="test_pass"),
     "churro-ds-heb": _external("churro-ds-heb", "CHURRO-DS (Hebrew)", "CHURRO-DS (עברית)", "CHURRO-DS (Hebrew)",
-                               owner_metric="churro_nls_mean"),
-    "metatr": _external("metatr", "METATR (Hebrew)", "METATR (עברית)", "METATR (Hebrew)"),
+                               owner_metric="churro_nls_mean", script_type="handwritten"),
+    "metatr": _external("metatr", "METATR (Hebrew)", "METATR (עברית)", "METATR (Hebrew)", script_type="handwritten"),
 }
 
 PUBLIC_REPO = os.environ.get("RESULTS_REPO", "HeOCR/open-leaderboard-results")           # public, CC0
