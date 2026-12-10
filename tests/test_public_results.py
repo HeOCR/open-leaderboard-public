@@ -136,5 +136,80 @@ class PublicResultsTests(unittest.TestCase):
         with self.assertRaisesRegex(Refused, "regular"):
             check_pr(base, git("rev-parse", "HEAD"), cwd=root)
 
+
+class ExternalSetTests(unittest.TestCase):
+    """Sets other than P-mod-open v0: a metric per set, an owner metric beside ours, and proposed sets refused."""
+
+    def setUp(self):
+        base = {"split": "test", "family": "external", "dataset": "example/upstream", "dataset_revision": "d" * 40,
+                "manifest_sha256": "e" * 64, "bench_commit": "f" * 40, "scorer_version": "0.2.0", "headline_view": "all"}
+        self.pins = {
+            "demo-lines": {**base, "bench_id": "demo-lines", "metric": "micro_cer", "owner_metric": "paper_cer"},
+            "demo-tests": {**base, "bench_id": "demo-tests", "metric": "test_pass", "owner_metric": None},
+        }
+        self.enterContext(patch.object(config, "PUBLIC_PR_SETS", self.pins))
+        self.enterContext(patch.object(config, "PROPOSED_PR_SETS", {"demo-proposed": {}}))
+
+    def document(self, set_key, score):
+        doc = {
+            "schema": results.SCHEMA, "set": set_key,
+            "system": {"name": "Demo", "version": "1.0", "type": "open", "run": "local", "settings": "demo",
+                       "by": "Demo", "params": None},
+            "training_declaration": "no", "consent_cc0": True,
+            "provenance": {key: self.pins[set_key][key] for key in results.PROVENANCE_FIELDS}, "score": score,
+        }
+        doc["result_sha256"] = results.result_digest(doc)
+        return doc
+
+    def test_a_cer_set_with_an_owner_metric(self):
+        score = {"metric": "micro_cer", "view": "all", "carriers": 3, "chars": 40, "edits": 2,
+                 "owner_metric": {"name": "paper_cer", "value": 0.05}}
+        doc = self.document("demo-lines", score)
+        self.assertEqual(results.validate_result(results.encode_result(doc)), doc)
+        for changes, message in (
+            ({"owner_metric": {"name": "other", "value": 0.05}}, "Owner metric"),
+            ({"owner_metric": {"name": "paper_cer", "value": "low"}}, "Owner metric"),
+            ({"metric": "micro_page_cer"}, "metric or view"),
+            ({"edits": -1}, "edits must be"),
+        ):
+            with self.subTest(changes=changes), self.assertRaisesRegex(Refused, message):
+                results.validate_result(results.encode_result(self.document("demo-lines", {**score, **changes})))
+        without = {key: value for key, value in score.items() if key != "owner_metric"}
+        with self.assertRaisesRegex(Refused, "Score must have exactly"):
+            results.validate_result(results.encode_result(self.document("demo-lines", without)))
+
+    def test_a_test_pass_set_counts_tests(self):
+        score = {"metric": "test_pass", "view": "all", "carriers": 2, "tests": 5, "passed": 4}
+        doc = self.document("demo-tests", score)
+        self.assertEqual(results.validate_result(results.encode_result(doc)), doc)
+        with self.assertRaisesRegex(Refused, "passed <= tests"):
+            results.validate_result(results.encode_result(self.document("demo-tests", {**score, "passed": 6})))
+        with self.assertRaisesRegex(Refused, "Score must have exactly"):
+            results.validate_result(results.encode_result(self.document("demo-tests", {**score, "chars": 9})))
+
+    def test_a_proposed_set_is_refused_until_approved(self):
+        with self.assertRaisesRegex(Refused, "proposed but not yet approved"):
+            results.approved_set("demo-proposed")
+
+    def test_external_sets_score_through_open_sets_after_the_pins(self):
+        pin = self.pins["demo-lines"]
+        source = {"url": results.SCORER_REPO, "vcs_info": {"vcs": "git", "commit_id": pin["bench_commit"]}}
+        dist = SimpleNamespace(version="0.2.0", read_text=lambda _: json.dumps(source))
+        data, open_sets = ModuleType("heocr_bench.data"), ModuleType("heocr_bench.open_sets")
+        data.split_descriptor = Mock(return_value={"reference_access": "public", "source": "example/upstream",
+                                                   "revision": "d" * 40, "manifest_sha256": "e" * 64,
+                                                   "headline_view": "all", "metric": "micro_cer"})
+        counts = {"metric": "micro_cer", "view": "all", "carriers": 3, "chars": 40, "edits": 2,
+                  "owner_metric": {"name": "paper_cer", "value": 0.05}}
+        open_sets.score_set = Mock(return_value=({"reader": "Demo", "version": "1.0"}, counts))
+        with patch.object(results.metadata, "distribution", return_value=dist), patch.dict(
+                sys.modules, {"heocr_bench.data": data, "heocr_bench.open_sets": open_sets}):
+            self.assertEqual(results.score_open_set(pin, Path("preds"), None)[1], counts)
+            open_sets.score_set.assert_called_once_with("demo-lines", Path("preds"), None)
+            data.split_descriptor.return_value["revision"] = "0" * 40
+            with self.assertRaisesRegex(Refused, "approved public dataset"):
+                results.score_open_set(pin, Path("preds"), None)
+
+
 if __name__ == "__main__":
     unittest.main()

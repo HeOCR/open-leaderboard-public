@@ -79,3 +79,33 @@ after eval approves the public release and scorer. Each entry has
 must designate that split public and carry the same dataset, revision,
 manifest and headline view. The Worker’s private-test placeholder is outside
 this allowlist.
+
+## Proposed sets (not yet open for results)
+
+`PROPOSED_PR_SETS` in [`openlb/config.py`](openlb/config.py) lists the public external benchmarks the board is
+meant to take next. A result for a proposed set is refused until eval approves the set and it moves into
+`PUBLIC_PR_SETS` with its pins:
+
+| Key | Set | Metric (ranking) | Owner's metric, shown beside |
+| --- | --- | --- | --- |
+| `dictarashi-test` | DictaRashi, Rashi-script test lines | micro CER | the paper's letters-only CER |
+| `glotocr-heb` | GlotOCR Bench, Hebrew-script part | micro CER | GlotOCR's mean capped CER |
+| `rivok-v1-oldbooks` | Rivok Labs set-v1, old-book lines | micro CER | Rivok's own CER |
+| `rivok-v1-mixed-he` | Rivok Labs set-v1, mixed lines with a Hebrew letter | micro CER | Rivok's own CER |
+| `rivok-v1-pages` | Rivok Labs set-v1, pages | micro CER | Rivok's own CER |
+| `omniparse-heb` | OmniParseBench, Hebrew-script tests | tests passed | – |
+| `churro-ds-heb` | CHURRO-DS, Hebrew pages | micro CER | CHURRO's normalized Levenshtein similarity |
+
+For these sets the scorer does not host any data. `heocr-bench` fetches each set from its owner at a pinned
+revision, checks the file hashes, and scores with `heocr_bench.open_sets`. The same command as above works with
+`--set KEY`, and `--data DIR` points it at a local copy of the same bytes. The set's owner keeps the terms of
+the images and references.
+
+A result for one of these sets has the same fields as a P-mod-open result. Its `score` follows the set's metric:
+
+- micro CER sets: `metric`, `view`, `carriers`, `chars`, `edits`, and `owner_metric` (`name`, `value`) where the set has one;
+- `omniparse-heb`: `metric` `test_pass`, `view`, `carriers`, `tests`, `passed`.
+
+The board ranks by our pooled CER: edits over reference characters after NFKC and the pinned `line_fold_v1`
+folds, the same normalisation on every set. The owner's metric is shown beside it, so a row can be compared
+with the owner's paper. HeOCR's own sets join this list as their open DEV parts are published.

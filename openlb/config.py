@@ -28,6 +28,32 @@ PUBLIC_PR_SETS = {
     },
 }
 
+# Proposed public sets: external benchmarks whose references are public, scored by heocr-bench's open_sets at a pinned
+# upstream revision (family "external"). A set moves into PUBLIC_PR_SETS, with its pins filled in from the heocr-bench
+# release, only with eval's OK; until then a result for it is refused. HeOCR's own sets' open DEV parts join the same way.
+# The pins are left empty here on purpose: they come from heocr-bench's registry.json at the approved bench_commit.
+def _external(bench_id, display_id, he, en, metric="micro_cer", view="all", owner_metric=None):
+    return {"bench_id": bench_id, "display_id": display_id, "he": he, "en": en, "family": "external", "split": "test",
+            "dataset": None, "dataset_revision": None, "manifest_sha256": None, "headline_view": view,
+            "metric": metric, "owner_metric": owner_metric, "bench_commit": None, "scorer_version": None}
+
+
+PROPOSED_PR_SETS = {
+    "dictarashi-test": _external("dictarashi-test", "DictaRashi", "כתב רש\"י (DictaRashi)", "Rashi script (DictaRashi)",
+                                 owner_metric="paper_cer_letters"),
+    "glotocr-heb": _external("glotocr-heb", "GlotOCR Bench (Hebrew script)", "GlotOCR (כתב עברי)", "GlotOCR (Hebrew script)",
+                             owner_metric="glotocr_cer"),
+    "rivok-v1-oldbooks": _external("rivok-v1-oldbooks", "Rivok set-v1, old books", "Rivok: ספרים ישנים", "Rivok: old books",
+                                   owner_metric="rivok_cer"),
+    "rivok-v1-mixed-he": _external("rivok-v1-mixed-he", "Rivok set-v1, mixed lines", "Rivok: שורות מעורבות", "Rivok: mixed lines",
+                                   owner_metric="rivok_cer"),
+    "rivok-v1-pages": _external("rivok-v1-pages", "Rivok set-v1, pages", "Rivok: עמודים", "Rivok: pages", owner_metric="rivok_cer"),
+    "omniparse-heb": _external("omniparse-heb", "OmniParseBench (Hebrew script)", "OmniParseBench (כתב עברי)",
+                               "OmniParseBench (Hebrew script)", metric="test_pass"),
+    "churro-ds-heb": _external("churro-ds-heb", "CHURRO-DS (Hebrew)", "CHURRO-DS (עברית)", "CHURRO-DS (Hebrew)",
+                               owner_metric="churro_normalized_levenshtein"),
+}
+
 PUBLIC_REPO = os.environ.get("RESULTS_REPO", "HeOCR/open-leaderboard-results")           # public, CC0
 
 # upload limits (eval to confirm against real carrier counts and sizes)
