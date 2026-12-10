@@ -40,8 +40,9 @@ JSON file of aggregate counts in a pull request; your images, outputs and code s
    row then appears on the board. [The Surya 2.5 PR](https://github.com/HeOCR/open-leaderboard-public/pull/20)
    is a worked example, including how its outputs were turned into text files.
 
-The external set catalog lists DictaRashi, GlotOCR, Rivok, OmniParseBench, CHURRO-DS and METATR,
-listed under "Proposed sets" in SUBMITTING.md. They open for results when eval approves them.
+The [external catalog](openlb/external_sets.json) lists the pinned releases and approval flags for
+DictaRashi, GlotOCR, Rivok, OmniParseBench, CHURRO-DS and METATR. Eval approves each set
+before its flag is enabled for submissions.
 
 [SUBMITTING.md](SUBMITTING.md) has the details: the JSON fields, the digest, and how maintainers merge and publish.
 Questions go in an issue.
