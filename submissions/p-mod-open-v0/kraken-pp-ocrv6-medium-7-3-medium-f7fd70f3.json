@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "df68fb22c1874801d199d6eff2a15c578eee79a6632ec489cae87a2acb480da8",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 13023,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "Kraken PP-OCRv6 Medium",
+    "params": null,
+    "run": "local",
+    "settings": "Kraken 7.3; PP-OCRv6 Medium f7fd70f3fd22b615f41bada4674ac2462f938339; built-in blla.mlmodel; horizontal-rl, logical BiDi R; Torch 2.14.0 CPU FP32, batch 1, one thread; native images. Measured by HeOCR.",
+    "type": "open",
+    "version": "7.3-medium-f7fd70f3"
+  },
+  "training_declaration": "unknown"
+}
