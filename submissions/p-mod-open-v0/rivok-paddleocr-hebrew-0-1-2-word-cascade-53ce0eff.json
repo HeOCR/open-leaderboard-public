@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "ac76ef537a0acdc229f62111a1502669b76efb881dacfc8b42cbb4d84c95c96e",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 12584,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "Rivok PaddleOCR Hebrew",
+    "params": null,
+    "run": "local",
+    "settings": "Rivok paddleocr-hebrew 0.1.2; Apache-2.0 ONNX at 53ce0efff265dd68cd64a8f64f83620346a25d80; HebrewOCR.word, rec_mode=cascade, default thresholds, CPUExecutionProvider, ORT 1.32.0 single thread; logical line order. Measured by HeOCR.",
+    "type": "open",
+    "version": "0.1.2-word-cascade-53ce0eff"
+  },
+  "training_declaration": "unknown"
+}
