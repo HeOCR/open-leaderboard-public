@@ -1,0 +1,29 @@
+{
+  "consent_cc0": true,
+  "provenance": {
+    "bench_commit": "830bd1e314f165cf034db15871a39c61db5e52f5",
+    "dataset_revision": "8a333595aa86eada04af089845347b28134fd31b",
+    "manifest_sha256": "f173417a49f960f8bdd2bf9950a9e676d2070aeb6d6a6a3b0066887af6a11190",
+    "scorer_version": "0.1.0"
+  },
+  "result_sha256": "b93baa68007a756c1244f352ed048f6029976aa7bd5e652ad4b3dad9c78245d7",
+  "schema": "heocr-open-result-v1",
+  "score": {
+    "carriers": 65,
+    "chars": 70545,
+    "edits": 5949,
+    "metric": "micro_page_cer",
+    "view": "filtered"
+  },
+  "set": "p-mod-open-v0",
+  "system": {
+    "by": "HeOCR",
+    "name": "heocr",
+    "params": null,
+    "run": "local",
+    "settings": "heocr 0.4.11, default auto mode, wheel df8c13547caad5ce9aca81b2dd9faaf0d312877585f9af01b9c8c5b0c282cfdd; pip install heocr==0.4.11; heocr IMAGE -f text -o ID.txt per public image, with Tesseract 5.5.3 on PATH. Read from the same public images as every other row (State emblem masked). No knowledge of whether third-party base weights inside the models saw this set",
+    "type": "open",
+    "version": "0.4.11"
+  },
+  "training_declaration": "no"
+}
