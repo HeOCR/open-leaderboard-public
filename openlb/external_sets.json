@@ -1,6 +1,6 @@
 {
   "dictarashi-test": {
-    "approved": false,
+    "approved": true,
     "bench_id": "dictarashi-test",
     "display_id": "DictaRashi",
     "he": "שורות דפוס רש״י",
@@ -23,7 +23,7 @@
     "chars": 53105
   },
   "glotocr-heb": {
-    "approved": false,
+    "approved": true,
     "bench_id": "glotocr-heb",
     "display_id": "GlotOCR",
     "he": "GlotOCR בכתב עברי",
@@ -46,7 +46,7 @@
     "chars": 12200
   },
   "rivok-v1-oldbooks": {
-    "approved": false,
+    "approved": true,
     "bench_id": "rivok-v1-oldbooks",
     "display_id": "Rivok old books",
     "he": "Rivok: ספרים ישנים",
@@ -69,7 +69,7 @@
     "chars": 57667
   },
   "rivok-v1-mixed-he": {
-    "approved": false,
+    "approved": true,
     "bench_id": "rivok-v1-mixed-he",
     "display_id": "Rivok mixed lines",
     "he": "Rivok: שורות מעורבות",
@@ -92,7 +92,7 @@
     "chars": 2923
   },
   "rivok-v1-pages": {
-    "approved": false,
+    "approved": true,
     "bench_id": "rivok-v1-pages",
     "display_id": "Rivok pages",
     "he": "Rivok: עמודים",
@@ -138,7 +138,7 @@
     "tests": 30
   },
   "churro-ds-heb": {
-    "approved": false,
+    "approved": true,
     "bench_id": "churro-ds-heb",
     "display_id": "CHURRO-DS",
     "he": "CHURRO-DS בעברית",
@@ -161,7 +161,7 @@
     "chars": 121586
   },
   "metatr": {
-    "approved": false,
+    "approved": true,
     "bench_id": "metatr",
     "display_id": "METATR",
     "he": "METATR בעברית",
